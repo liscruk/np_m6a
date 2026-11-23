@@ -1,0 +1,110 @@
+import csv
+import re
+from pathlib import Path
+
+from snakemake.exceptions import WorkflowError
+from snakemake.utils import validate
+
+REPO_ROOT = Path(workflow.basedir).parent
+SCHEMA_DIR = Path(workflow.basedir) / "schemas"
+SAMPLE_COLUMNS = ["sample", "bam", "condition", "replicate", "basecall_model"]
+
+if not config:
+    raise WorkflowError(
+        "No project config given. Run: "
+        "snakemake --configfile projects/<name>/config.yaml --use-conda --cores <n>"
+    )
+
+validate(config, schema=str(SCHEMA_DIR / "config.schema.yaml"))
+
+
+def resolve_repo_path(path):
+    """Resolve a config path relative to the repository root."""
+    path = Path(path)
+    return path if path.is_absolute() else REPO_ROOT / path
+
+
+def read_sample_sheet(path):
+    """Read and validate a tab-separated sample sheet. Lines starting with # are ignored."""
+    if not path.is_file():
+        raise WorkflowError(f"Sample sheet not found: {path}")
+
+    with open(path, newline="") as handle:
+        lines = (line for line in handle if line.strip() and not line.startswith("#"))
+        reader = csv.DictReader(lines, delimiter="\t")
+        if reader.fieldnames != SAMPLE_COLUMNS:
+            raise WorkflowError(
+                f"{path}: expected columns {SAMPLE_COLUMNS}, found {reader.fieldnames}"
+            )
+
+        rows = []
+        for line_number, row in enumerate(reader, start=1):
+            if None in row or None in row.values():
+                raise WorkflowError(f"{path}: data row {line_number} has the wrong number of columns")
+            try:
+                row["replicate"] = int(row["replicate"])
+            except ValueError:
+                raise WorkflowError(
+                    f"{path}: data row {line_number} has a non-integer replicate: {row['replicate']!r}"
+                )
+            validate(row, schema=str(SCHEMA_DIR / "samples.schema.yaml"))
+            rows.append(row)
+
+    if not rows:
+        raise WorkflowError(f"{path}: no samples defined")
+    return rows
+
+
+def find_duplicates(values):
+    seen, duplicates = set(), set()
+    for value in values:
+        (duplicates if value in seen else seen).add(value)
+    return sorted(duplicates, key=str)
+
+
+def check_design(rows, contrasts, sheet):
+    """Reject sample sheets and contrasts that would silently produce wrong comparisons."""
+    checks = {
+        "sample names": [row["sample"] for row in rows],
+        "BAM paths": [row["bam"] for row in rows],
+        "condition/replicate pairs": [(row["condition"], row["replicate"]) for row in rows],
+    }
+    for label, values in checks.items():
+        duplicates = find_duplicates(values)
+        if duplicates:
+            raise WorkflowError(f"{sheet}: duplicate {label}: {duplicates}")
+
+    duplicates = find_duplicates(contrast["name"] for contrast in contrasts)
+    if duplicates:
+        raise WorkflowError(f"Duplicate contrast names: {duplicates}")
+
+    conditions = {row["condition"] for row in rows}
+    for contrast in contrasts:
+        name, control, treated = contrast["name"], contrast["control"], contrast["treated"]
+        if control == treated:
+            raise WorkflowError(f"Contrast {name}: control and treated are both {control!r}")
+        missing = sorted({control, treated} - conditions)
+        if missing:
+            raise WorkflowError(
+                f"Contrast {name}: conditions {missing} are not in {sheet}. "
+                f"Available: {sorted(conditions)}"
+            )
+
+
+SAMPLE_SHEET = resolve_repo_path(config["samples"])
+SAMPLE_ROWS = read_sample_sheet(SAMPLE_SHEET)
+CONTRASTS = config.get("contrasts", [])
+check_design(SAMPLE_ROWS, CONTRASTS, SAMPLE_SHEET)
+
+SAMPLES = [row["sample"] for row in SAMPLE_ROWS]
+SAMPLE_BAMS = {row["sample"]: row["bam"] for row in SAMPLE_ROWS}
+RESULTS = str(Path(config["results"]))
+REF_TX = config["reference"]["transcriptome"]
+
+
+wildcard_constraints:
+    sample="|".join(re.escape(sample) for sample in SAMPLES),
+
+
+def get_input_bam(wildcards):
+    return SAMPLE_BAMS[wildcards.sample]

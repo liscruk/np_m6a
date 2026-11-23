@@ -1,0 +1,6 @@
+# TO CONFIRM: sample Makro_MTX_K87 points to K57_m6A_sup.bam.
+sample	bam	condition	replicate	basecall_model
+makro_only	/Volumes/Work_Cold/Methylierung_Makrophagen_Pilz/combined_makro_only_m6a_sup.bam	Control	1	sup
+Makro_MTX_K85	/Volumes/Work_Hot/Methylierung_Makrophagen_Pilz/K85_6h_ATCC_m6A_sup.bam	MTX	1	sup
+Makro_MTX_K86	/Volumes/Work_Hot/Methylierung_Makrophagen_Pilz/K86_6h_ATCC_m6A_sup.bam	MTX	2	sup
+Makro_MTX_K87	/Volumes/Work_Hot/Methylierung_Makrophagen_Pilz/K57_m6A_sup.bam	MTX	3	sup

@@ -1,0 +1,17 @@
+project: "mettl3"
+
+results: "/Volumes/Work_Hot2/METL3_KO/analysis"
+
+reference:
+  transcriptome: "/Users/chris/Documents/src/hg38/transcriptome/gencode.v47.transcripts.fasta"
+
+samples: "projects/mettl3/samples.tsv"
+
+# TO CONFIRM: taken from the legacy design block. The sample named METL3_KO is
+# the LP1_CTRL BAM and is the control. METL3_H10 is the knockout.
+contrasts:
+  - name: "Knockout_vs_Control"
+    control: "Control"
+    treated: "Knockout"
+
+threads: 8

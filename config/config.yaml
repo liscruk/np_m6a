@@ -1,0 +1,24 @@
+# Template. Copy to projects/<name>/config.yaml and edit.
+# Each project uses one reference. For mixed-species samples, separate reads
+# beforehand or create one project per reference.
+
+project: "example"
+
+# Output directory
+results: "results/example"
+
+reference:
+  transcriptome: "/path/to/transcriptome.fa"
+  # Optional, recorded for reference only
+  # genome: "/path/to/genome.fa"
+
+# Relative paths start at the repository root
+samples: "config/samples.tsv"
+
+# Conditions must match the sample sheet
+contrasts:
+  - name: "treated_vs_control"
+    control: "Control"
+    treated: "Treated"
+
+threads: 8

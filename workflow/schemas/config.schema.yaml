@@ -1,0 +1,52 @@
+$schema: "https://json-schema.org/draft/2020-12/schema"
+description: Project configuration for one np_m6a run against one reference.
+type: object
+additionalProperties: false
+required: [project, results, reference, samples, threads]
+properties:
+  project:
+    type: string
+    pattern: "^[A-Za-z0-9][A-Za-z0-9_.-]*$"
+    description: Short project name.
+  results:
+    type: string
+    minLength: 1
+    description: Output directory for this project.
+  reference:
+    type: object
+    additionalProperties: false
+    required: [transcriptome]
+    properties:
+      transcriptome:
+        type: string
+        minLength: 1
+        description: Transcriptome FASTA used for mapping, quantification and pileup.
+      genome:
+        type: string
+        minLength: 1
+        description: Matching genome FASTA. Recorded for reference, not used by any rule.
+  samples:
+    type: string
+    minLength: 1
+    description: Sample sheet TSV. Relative paths start at the repository root.
+  contrasts:
+    type: array
+    description: Comparisons between conditions in the sample sheet.
+    items:
+      type: object
+      additionalProperties: false
+      required: [name, control, treated]
+      properties:
+        name:
+          type: string
+          pattern: "^[A-Za-z0-9][A-Za-z0-9_.-]*$"
+        control:
+          type: string
+          minLength: 1
+        treated:
+          type: string
+          minLength: 1
+  threads:
+    type: integer
+    minimum: 1
+    description: Threads per multi-threaded job.

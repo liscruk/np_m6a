@@ -1,0 +1,4 @@
+# TO CONFIRM: sample METL3_KO is LP1_CTRL (Control), METL3_H10 is LP1_H10 (Knockout).
+sample	bam	condition	replicate	basecall_model
+METL3_KO	/Volumes/Work_Hot2/METL3_KO/LP1_CTRL_modCalls.hac.bam	Control	1	hac
+METL3_H10	/Volumes/Work_Hot2/METL3_KO/LP1_H10_modCalls.hac.bam	Knockout	1	hac

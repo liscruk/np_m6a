@@ -1,0 +1,24 @@
+$schema: "https://json-schema.org/draft/2020-12/schema"
+description: One row of a project sample sheet.
+type: object
+additionalProperties: false
+required: [sample, bam, condition, replicate, basecall_model]
+properties:
+  sample:
+    type: string
+    pattern: "^[A-Za-z0-9][A-Za-z0-9_.-]*$"
+    description: Unique sample name, used in output file names.
+  bam:
+    type: string
+    pattern: "\\.bam$"
+    description: Unaligned or aligned modBAM with MM and ML tags.
+  condition:
+    type: string
+    pattern: "^[A-Za-z0-9][A-Za-z0-9_.-]*$"
+    description: Experimental condition, referenced by contrasts.
+  replicate:
+    type: integer
+    minimum: 1
+  basecall_model:
+    type: string
+    enum: [fast, hac, sup]
