@@ -1,0 +1,21 @@
+# Expiriment Name
+expiriment: "METTL_KO"
+
+# Output folder
+results: "/Volumes/Work_Hot2/METL3_KO/analysis"
+
+# Reference
+ref_tx: "/Users/chris/Documents/src/hg38/transcriptome/gencode.v47.transcripts.fasta"
+
+# Input Data
+samples:
+  METL3_KO: "/Volumes/Work_Hot2/METL3_KO/LP1_CTRL_modCalls.hac.bam"
+  METL3_H10: "/Volumes/Work_Hot2/METL3_KO/LP1_H10_modCalls.hac.bam"
+
+# Setup design for differential testing
+design:
+  METL3_KO: "Control"
+  METL3_H10: "Knockout"
+
+# Give ressources
+threads: 8

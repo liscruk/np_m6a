@@ -1,0 +1,16 @@
+# Result directory
+results: "/Volumes/Work_Hot/Methylierung_Makrophagen_Pilz/fungus/AF_m6a/"
+
+# Reference
+ref_tx: "/Volumes/Work_Hot/Methylierung_Makrophagen_Pilz/fungus/AF_Transkriptome/mapping/transcriptome/AF_Transkriptome.ref.trps.fa"
+ref_gn: "/Users/chris/Documents/src/fungus/FungiDB-68_AfumigatusAf293_Genome.fasta"
+
+# Input Data
+samples:
+  AF_CTRL: "/Volumes/Work_Hot/Methylierung_Makrophagen_Pilz/D141_only_m6a_sup.bam"
+  AF_MTX_K85: "/Volumes/Work_Hot/Methylierung_Makrophagen_Pilz/K85_6h_ATCC_m6A_sup.bam"
+  AF_MTX_K86: "/Volumes/Work_Hot/Methylierung_Makrophagen_Pilz/K86_6h_ATCC_m6A_sup.bam"
+  AF_MTX_K87: "/Volumes/Work_Hot/Methylierung_Makrophagen_Pilz/K57_m6A_sup.bam"
+
+# Give ressources
+threads: 10

@@ -1,0 +1,17 @@
+# Snakemake state
+.snakemake/
+
+# macOS
+.DS_Store
+
+# Data and pipeline outputs
+results/
+*.bam
+*.bai
+*.bed
+*.bed.gz
+*.tbi
+*.bedMethyl
+*.fastq
+*.fastq.gz
+*.log
