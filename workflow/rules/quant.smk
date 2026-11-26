@@ -50,3 +50,23 @@ rule oarfishQuant:
         oarfish --reads {input.reads} --index {input.index} --seq-tech {params.seq_tech} \
             --strand-filter fw -j {threads} -o {params.prefix} > {log} 2>&1
         """
+
+
+# Read-based TPM (num_reads / total * 1e6) at transcript and gene level, plus
+# the raw transcript counts, each as one matrix with a column per sample.
+rule aggregateQuant:
+    input:
+        quant=expand(RESULTS + "/quantification/{sample}/{sample}.quant", sample=SAMPLES),
+        tx2gene=[TX2GENE] if TX2GENE else [],
+    output:
+        tpm_transcripts=RESULTS + "/quantification/tpm_transcripts.csv",
+        tpm_genes=RESULTS + "/quantification/tpm_genes.csv",
+        counts_transcripts=RESULTS + "/quantification/counts_transcripts.csv",
+    log:
+        RESULTS + "/logs/aggregateQuant.log",
+    params:
+        samples=SAMPLES,
+    conda:
+        "../envs/pandas.yaml"
+    script:
+        "../scripts/aggregate_quant.py"

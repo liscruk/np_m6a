@@ -100,6 +100,11 @@ SAMPLES = [row["sample"] for row in SAMPLE_ROWS]
 SAMPLE_BAMS = {row["sample"]: row["bam"] for row in SAMPLE_ROWS}
 RESULTS = str(Path(config["results"]))
 REF_TX = config["reference"]["transcriptome"]
+TX2GENE = (
+    str(resolve_repo_path(config["reference"]["tx2gene"]))
+    if "tx2gene" in config["reference"]
+    else None
+)
 
 
 wildcard_constraints:

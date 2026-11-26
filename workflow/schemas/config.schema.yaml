@@ -25,6 +25,13 @@ properties:
         type: string
         minLength: 1
         description: Matching genome FASTA. Recorded for reference, not used by any rule.
+      tx2gene:
+        type: string
+        minLength: 1
+        description: >-
+          Optional TSV (transcript, gene, optional gene name; no header) for gene-level TPM.
+          Needed when transcript names are not GENCODE-style. Relative paths start at the
+          repository root.
   samples:
     type: string
     minLength: 1
