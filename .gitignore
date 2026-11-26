@@ -427,3 +427,6 @@ cython_debug/
 marimo/_static/
 marimo/_lsp/
 __marimo__/
+
+# Per-project configs contain machine-specific paths; keep them local
+projects/
