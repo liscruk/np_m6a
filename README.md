@@ -57,7 +57,8 @@ For each entry in `contrasts`, the bedMethyl files of the two conditions are the
 
 - [Snakemake](https://snakemake.github.io) 8.25 or newer, with conda. Every rule brings a
   pinned conda environment from `workflow/envs/`, created on the first run with `--use-conda`.
-- **Input reads:** Dorado modBAMs with m6A calls in `MM`/`ML` tags.
+- **Input reads:** Dorado modBAMs with m6A calls in `MM`/`ML` tags, one BAM per sample. For
+  runs with a folder of BAMs per barcode, see [Merging BAMs per barcode](#merging-bams-per-barcode).
 - **Reference:** a transcriptome FASTA. GENCODE transcriptomes work as they are. For any other
   transcriptome, provide a [`tx2gene`](#configuration) table for gene-level results.
 
@@ -92,6 +93,42 @@ snakemake --configfile projects/my_project/config.yaml --use-conda --cores 10 -n
 
 Drop `-n` to run it. Without `--configfile`, the workflow stops and asks for one, so it never
 falls back to the wrong dataset.
+
+## Merging BAMs per barcode
+
+MinKNOW and Dorado write many small BAMs per barcode, for example `bam_pass/barcode01/*.bam`.
+The workflow takes one BAM per sample, so merge each barcode first with the helper in
+[`tools/`](tools). It is not part of the workflow and only needs samtools in `PATH`:
+
+```bash
+tools/merge_barcode_ubams.sh -t 8 /data/run01/bam_pass /data/run01/merged
+```
+
+This writes `merged/barcode01.bam`, `merged/barcode02.bam`, … and `merged/merge_summary.tsv`,
+with the absolute path, read counts and basecall models of each merged BAM. Only folders named
+`barcode` plus a number are merged, so `unclassified/` and others are skipped. List the merged
+BAMs in [`samples.tsv`](#samplestsv).
+
+Modification calls are tags on each read (`MM`, `ML` and `MN`), and samtools copies them
+unchanged, so merging cannot alter them. The script checks what can go wrong around the merge,
+and writes nothing for a barcode that fails a check:
+
+| Check | Catches |
+|---|---|
+| `samtools quickcheck` on every input | Truncated BAMs, for example from an interrupted run |
+| One `modbase_models` value in the `@RG` lines | Files basecalled with different models, such as `m6A_DRACH` and all-context `m6A`. modkit would pool their calls and estimate one threshold for both. `-M` merges them anyway |
+| Reads out equal reads in | Reads lost during the merge |
+| Every read ID occurs once | The same reads basecalled twice. Dorado does not split direct-RNA reads, so a repeated ID is a duplicate. The error names the files that contain it |
+| Reads carry `MM` tags | BAMs basecalled without `--modified-bases` |
+
+Files with identical headers, such as those from one MinKNOW run, are joined with
+`samtools cat`, which copies the compressed data as it is and is fast. Otherwise
+`samtools merge -c -p` combines the headers. It keeps the read group of every run, and keeps
+read groups with the same ID as one instead of renaming them, which would rewrite the `RG` tag
+of every read.
+
+A rerun skips barcodes that already have a merged BAM, so after fixing a failed barcode only
+that one is merged. `-f` overwrites existing BAMs.
 
 ## Configuration
 
@@ -153,8 +190,9 @@ Things to keep in mind:
 - **Columns are separated by tabs, not spaces.** Some editors turn tabs into spaces. If the
   workflow stops with "expected columns […], found […]" and the found list is a single long
   name, the separators are spaces.
-- **One BAM per sample.** If a sample was sequenced over several runs, merge its BAMs first, for
-  example with `samtools merge`, and list the merged file.
+- **One BAM per sample.** For a barcoded run, merge each barcode's BAMs with the
+  [helper script](#merging-bams-per-barcode). If a sample was sequenced over several runs, merge
+  its BAMs with `samtools merge -c -p merged.bam run1.bam run2.bam` and list the merged file.
 - **Replicate numbers pair samples between conditions.** For per-replicate DMR results, modkit
   compares replicate 1 of the treated condition with replicate 1 of the control, and so on.
   When samples were prepared or sequenced in batches, give samples from the same batch the same
@@ -217,8 +255,11 @@ the table's columns plus `length`. The bedMethyl columns follow the
   uses minimap2 without secondary alignments. Oarfish needs the secondary alignments to share
   multi-mapping reads between isoforms, so it maps the raw reads itself with its `ont-drna`
   preset. Both keep forward-strand hits only, as expected for direct RNA.
-- **Modification tags survive alignment.** `samtools fastq -T MM,ML` writes the tags into the
-  FASTQ header, and `minimap2 -y` copies them back into the alignments.
+- **Modification tags survive alignment.** `samtools fastq -T MM,ML,MN` writes the tags into the
+  FASTQ header, and `minimap2 -y` copies them back into the alignments. `MN` records the read
+  length that `MM`/`ML` refer to, so modkit can recognise a record whose sequence was clipped.
+  `-Y` soft-clips supplementary alignments, so they keep the full read sequence. With minimap2's
+  default hard clipping, their sequence would be shorter than the tags describe.
 - **TPM is based on reads.** A direct-RNA read samples one molecule whatever the transcript's
   length, so TPM is `reads / total reads × 10⁶`, with no length correction. Gene TPM is the
   sum of its transcripts.
@@ -300,6 +341,7 @@ workflow/
 └── scripts/           quantification aggregation, DMR annotation
 config/                templates for new projects
 projects/              one folder per analysis
+tools/                 helpers run by hand, not by the workflow, such as merging BAMs per barcode
 docs/logo/             logo files
 ```
 
