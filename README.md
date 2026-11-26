@@ -15,8 +15,7 @@ per-site m6A levels on the transcriptome and transcript- and gene-level expressi
 
 > [!NOTE]
 > The workflow is being restructured and has not yet been validated end to end on real data
-> since the move to Oarfish. Differential m6A testing is still a separate script,
-> see [Differential m6A](#differential-m6a). Planned work is listed in the [roadmap](#roadmap).
+> since the move to Oarfish. Planned work is listed in the [roadmap](#roadmap).
 
 ## Overview
 
@@ -31,6 +30,10 @@ flowchart LR
     pileup --> sort["sort"]
     sort --> bgzip["processBedMethyl<br/>bgzip + tabix"]
     bgzip --> bed[/"m6A bedMethyl<br/>per sample"/]
+    bed --> dmr["dmrPair<br/>modkit dmr pair<br/>per contrast"]
+    ref --> dmr
+    dmr --> annot["annotateDmr"]
+    annot --> dmrout[/"differential m6A<br/>per contrast"/]
 
     ref --> index["oarfishIndex"]
     bam --> quant["oarfishQuant"]
@@ -46,6 +49,9 @@ Each sample's modBAM goes through two branches:
   sorted, bgzipped and tabix-indexed bedMethyl file.
 - **Expression:** Oarfish maps the raw reads itself and quantifies transcripts. One script then
   merges all samples into TPM and count matrices.
+
+For each entry in `contrasts`, the bedMethyl files of the two conditions are then compared with
+`modkit dmr pair`, see [Differential m6A](#differential-m6a).
 
 ## Requirements
 
@@ -102,7 +108,10 @@ Templates are in [`config/`](config).
 | `reference.tx2gene` | no | Tab-separated `transcript`, `gene` and optional `gene_name`, no header. Needed for gene-level results when transcript names are not GENCODE-style |
 | `reference.genome` | no | Matching genome FASTA, recorded for reference only |
 | `samples` | yes | Path to the sample sheet, relative to the repository root |
-| `contrasts` | no | Comparisons, each with `name`, `control` and `treated` conditions. Validated now, used by the planned DMR rule |
+| `contrasts` | no | Comparisons, each with `name`, `control` and `treated` conditions. Each one gets a [differential m6A](#differential-m6a) table |
+| `pileup.filter_threshold` | no | One m6A call threshold (0–1) for all samples, passed to `modkit pileup --filter-threshold`. Without it, modkit estimates a threshold per sample. Recommended when `contrasts` are set |
+| `dmr.min_valid_coverage` | no | Sites with fewer valid reads than this in a sample are left out of the test. Default 10 |
+| `dmr.regions` | no | BED file of transcriptome regions. When set, sites are pooled and each region is compared instead of each site. Relative paths start at the repository root |
 | `threads` | yes | Threads per multi-threaded job |
 
 ### `samples.tsv`
@@ -127,6 +136,10 @@ Before any job starts, the workflow checks the config and sample sheet against t
 - duplicate sample names, duplicate BAM paths, or a condition and replicate used twice
 - a contrast that names a condition missing from the sample sheet, or compares a condition with itself
 
+It also warns, but still runs, when a contrast has a condition with a single sample, when the two
+conditions have different numbers of samples, or when contrasts are set without a shared
+`pileup.filter_threshold`.
+
 ### One reference per run
 
 Each run maps against a single transcriptome. For mixed-species samples, such as host cells
@@ -150,7 +163,10 @@ reference. Without separation, reads from conserved genes can map to the other s
 │   ├── tpm_transcripts.csv                TPM, one column per sample
 │   ├── tpm_genes.csv                      TPM summed per gene
 │   └── counts_transcripts.csv             estimated read counts
-└── logs/                                  Oarfish and aggregation logs
+├── dmr/
+│   ├── {contrast}.tsv                     modkit dmr pair output, unchanged
+│   └── {contrast}.annotated.tsv           the same rows plus q-values and gene annotation
+└── logs/                                  Oarfish, aggregation and DMR logs
 ```
 
 The transcript matrices start with annotation columns. For GENCODE these are `transcript_id`,
@@ -169,21 +185,60 @@ the table's columns plus `length`. The bedMethyl columns follow the
 - **TPM is based on reads.** A direct-RNA read samples one molecule whatever the transcript's
   length, so TPM is `reads / total reads × 10⁶`, with no length correction. Gene TPM is the
   sum of its transcripts.
-- **m6A call threshold.** `modkit pileup` estimates the probability cutoff for calling a base
-  modified separately for each sample. See [limitations](#limitations).
+- **m6A call threshold.** By default, `modkit pileup` estimates the probability cutoff for
+  calling a base modified separately for each sample. Set `pileup.filter_threshold` to use one
+  cutoff for all samples of a project. See [limitations](#limitations).
 
 ## Differential m6A
 
-[`dmr_modkit_m6a.sh`](dmr_modkit_m6a.sh) runs `modkit dmr pair` on two bedMethyl files from
-this workflow. Its input, reference and output paths are written into the script, so edit
-them before each use. It is planned to become a workflow rule driven by `contrasts`.
+Each entry in `contrasts` runs `modkit dmr pair` once, on the bedMethyl files of all samples in
+the two conditions:
+
+- Treated samples are passed as `-a`, control samples as `-b`, each sorted by `replicate`.
+  modkit reports per-replicate results by pairing samples in that order, so treated
+  replicate 1 is compared with control replicate 1.
+- **Without `dmr.regions`**, every A site is tested on its own and gets a MAP-based p-value.
+- **With `dmr.regions`**, the samples of each condition are pooled and every region gets a score
+  and an effect size, but no p-value. The BED's first column must use the transcript names of
+  the FASTA. Regions with no data in one condition are left out, and the log counts them.
+
+`dmr/{contrast}.tsv` is modkit's output as written. `dmr/{contrast}.annotated.tsv` has the same
+rows and columns, with these columns added on the right:
+
+| Column | Description |
+|---|---|
+| `map_qvalue` | Benjamini–Hochberg q-value of `map_pvalue`, across all sites of the contrast. Single-site mode only |
+| `balanced_map_qvalue` | The same for `balanced_map_pvalue`, present when a condition has replicates |
+| `transcript_id`, `gene_id`, … | Transcript and gene annotation, from GENCODE names or `tx2gene` as for the TPM matrices |
+
+### Reading the modkit columns
+
+The column names are modkit's own. Because treated samples are `-a`:
+
+| Column | Meaning here |
+|---|---|
+| `a_*` columns | Treated samples. `b_*` are the control samples. With replicates, `a_counts` and `a_total` are summed over them |
+| `a_pct_modified`, `b_pct_modified` | Fraction of reads modified, 0 to 1, in treated and in control |
+| `effect_size` | **Treated minus control**: `a_pct_modified − b_pct_modified`. Positive means more m6A in the treated condition, negative means less. It ranges from −1 to 1 |
+| `map_pvalue` | MAP-based p-value that the difference is larger than 0.05, uncorrected. Single-site mode only |
+| `balanced_map_pvalue`, `balanced_effect_size` | modkit's replicate-balanced versions of `map_pvalue` and `effect_size`, present when a condition has replicates. See the [modkit DMR documentation](https://nanoporetech.github.io/modkit/dmr_scoring_details.html) |
+| `replicate_map_pvalues`, `replicate_effect_sizes` | One value per replicate pair, comma-separated. Only present when both conditions have the same number of samples |
+| `score` | Size of the difference, larger is more different. It has no sign |
+| `cohen_h` | Cohen's h, with the same sign as `effect_size` |
+| `cohen_h_low`, `cohen_h_high` | 95% confidence interval of the *absolute* Cohen's h, so a large `cohen_h_low` means a confident change in either direction |
+
+modkit notes that its MAP-based p-value is less reliable at high read depth, which is common on
+highly expressed transcripts. It caps coverage for the p-value at the 95th percentile of each
+condition (the cap is in the log). Ranking sites by `cohen_h_low`, together with `map_qvalue`,
+is more robust than ranking by p-value alone.
 
 ## Limitations
 
 - **One sample per condition:** with no replicates, DMR p-values mostly reflect read depth,
   not biological variation. Treat such comparisons as exploratory.
 - **Per-sample thresholds:** different m6A call thresholds per sample can create or hide
-  differences between conditions. A shared threshold per project is planned.
+  differences between conditions. This is the default unless `pileup.filter_threshold` is set.
+  Choosing that value is left to the user for now.
 - **No QC report yet:** mapping rates and read numbers have to be checked in the logs and
   Oarfish metadata.
 
@@ -192,7 +247,7 @@ them before each use. It is planned to become a workflow rule driven by `contras
 - [x] Project layout with validated configs and sample sheets
 - [x] Pinned conda environments
 - [x] Isoform-aware quantification with Oarfish, plus TPM and count matrices
-- [ ] Shared m6A threshold per project, and DMR as a workflow rule
+- [x] Shared m6A threshold per project, and DMR as a workflow rule
 - [ ] QC summary and recorded tool versions
 - [ ] Small test dataset for checking changes
 - [ ] Validation on real data against earlier results
@@ -202,10 +257,10 @@ them before each use. It is planned to become a workflow rule driven by `contras
 ```text
 workflow/
 ├── Snakefile          entry point
-├── rules/             align, quant, modkit and shared setup
+├── rules/             align, quant, modkit, dmr and shared setup
 ├── envs/              pinned conda environments
 ├── schemas/           config and sample sheet schemas
-└── scripts/           quantification aggregation
+└── scripts/           quantification aggregation, DMR annotation
 config/                templates for new projects
 projects/              one folder per analysis
 docs/logo/             logo files

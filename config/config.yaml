@@ -18,10 +18,21 @@ reference:
 # Relative paths start at the repository root
 samples: "config/samples.tsv"
 
-# Conditions must match the sample sheet
+# Conditions must match the sample sheet. Each contrast runs modkit dmr pair,
+# with effect_size = treated minus control.
 contrasts:
   - name: "treated_vs_control"
     control: "Control"
     treated: "Treated"
+
+# Optional: one m6A call threshold for every sample. Recommended with contrasts,
+# because per-sample thresholds can create or hide differences.
+# pileup:
+#   filter_threshold: 0.8
+
+# Optional differential m6A settings
+# dmr:
+#   min_valid_coverage: 10            # reads per sample and site, default 10
+#   regions: "/path/to/regions.bed"   # compare regions instead of single sites
 
 threads: 8

@@ -1,3 +1,5 @@
+# With pileup.filter_threshold set, every sample uses the same call threshold.
+# Otherwise modkit estimates one per sample, which can bias comparisons.
 rule runModKit:
     input:
         bam=RESULTS + "/ubamMap/{sample}.bam",
@@ -7,10 +9,11 @@ rule runModKit:
     params:
         pfx=RESULTS + "/bedMethyl/{sample}_m6a",
         ref=REF_TX,
+        threshold=PILEUP_THRESHOLD_ARGS,
     conda:
         "../envs/modkit.yaml"
     shell:
-        "modkit pileup --header -t {threads} --ref {params.ref} --prefix {params.pfx} {input.bam} {output.bedMethyl}"
+        "modkit pileup --header -t {threads} --ref {params.ref} --prefix {params.pfx} {params.threshold} {input.bam} {output.bedMethyl}"
 
 
 rule sort:
@@ -31,6 +34,7 @@ rule processBedMethyl:
         modBed=RESULTS + "/bedMethyl/{sample}_mod.sorted.bed",
     output:
         zipBed=RESULTS + "/bedMethyl/{sample}_mod.sorted.bed.gz",
+        tbi=RESULTS + "/bedMethyl/{sample}_mod.sorted.bed.gz.tbi",
     conda:
         "../envs/modkit.yaml"
     threads: config["threads"]

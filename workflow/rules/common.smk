@@ -3,6 +3,7 @@ import re
 from pathlib import Path
 
 from snakemake.exceptions import WorkflowError
+from snakemake.logging import logger
 from snakemake.utils import validate
 
 REPO_ROOT = Path(workflow.basedir).parent
@@ -106,9 +107,63 @@ TX2GENE = (
     else None
 )
 
+PILEUP_THRESHOLD = config.get("pileup", {}).get("filter_threshold")
+PILEUP_THRESHOLD_ARGS = (
+    f"--filter-threshold {PILEUP_THRESHOLD}" if PILEUP_THRESHOLD is not None else ""
+)
+
+DMR_CONFIG = config.get("dmr", {})
+DMR_MIN_COVERAGE = DMR_CONFIG.get("min_valid_coverage", 10)
+DMR_REGIONS = str(resolve_repo_path(DMR_CONFIG["regions"])) if "regions" in DMR_CONFIG else None
+
+
+def samples_in(condition):
+    """Samples of one condition, sorted by replicate.
+
+    modkit pairs replicates by their order on the command line (first treated with
+    first control), so the order has to be stable and meaningful.
+    """
+    rows = sorted(
+        (row for row in SAMPLE_ROWS if row["condition"] == condition),
+        key=lambda row: row["replicate"],
+    )
+    return [row["sample"] for row in rows]
+
+
+def warn_about_design(contrast_samples, threshold):
+    """Warn about designs that run but give weak or biased DMR results."""
+    for name, groups in contrast_samples.items():
+        n_treated, n_control = len(groups["treated"]), len(groups["control"])
+        if min(n_treated, n_control) == 1:
+            logger.warning(
+                f"Contrast {name}: a condition has only one sample, so DMR p-values "
+                "reflect read depth rather than biological variation. Treat it as exploratory."
+            )
+        elif n_treated != n_control:
+            logger.warning(
+                f"Contrast {name}: {n_treated} treated and {n_control} control samples. "
+                "modkit reports per-replicate columns only for equal group sizes."
+            )
+    if contrast_samples and threshold is None:
+        logger.warning(
+            "pileup.filter_threshold is not set, so modkit estimates an m6A call threshold "
+            "per sample. This can create or hide differences between conditions."
+        )
+
+
+CONTRAST_SAMPLES = {
+    contrast["name"]: {
+        "treated": samples_in(contrast["treated"]),
+        "control": samples_in(contrast["control"]),
+    }
+    for contrast in CONTRASTS
+}
+warn_about_design(CONTRAST_SAMPLES, PILEUP_THRESHOLD)
+
 
 wildcard_constraints:
     sample="|".join(re.escape(sample) for sample in SAMPLES),
+    contrast="|".join(re.escape(name) for name in CONTRAST_SAMPLES),
 
 
 def get_input_bam(wildcards):

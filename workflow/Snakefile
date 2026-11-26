@@ -15,8 +15,11 @@ rule all:
         RESULTS + "/quantification/tpm_genes.csv",
         RESULTS + "/quantification/counts_transcripts.csv",
         expand(RESULTS + "/bedMethyl/{sample}_mod.sorted.bed.gz", sample=SAMPLES),
+        # One differential m6A table per contrast; none when no contrasts are set
+        expand(RESULTS + "/dmr/{contrast}.annotated.tsv", contrast=CONTRAST_SAMPLES),
 
 
 include: "rules/align.smk"
 include: "rules/quant.smk"
 include: "rules/modkit.smk"
+include: "rules/dmr.smk"

@@ -53,6 +53,35 @@ properties:
         treated:
           type: string
           minLength: 1
+  pileup:
+    type: object
+    additionalProperties: false
+    description: Options for modkit pileup.
+    properties:
+      filter_threshold:
+        type: number
+        minimum: 0
+        maximum: 1
+        description: >-
+          Call threshold shared by all samples (modkit --filter-threshold). Without it,
+          modkit estimates a threshold per sample, which can create or hide differences
+          between conditions.
+  dmr:
+    type: object
+    additionalProperties: false
+    description: Options for modkit dmr pair, run once per contrast.
+    properties:
+      min_valid_coverage:
+        type: integer
+        minimum: 0
+        description: >-
+          Ignore sites with fewer valid reads than this in a sample. Defaults to 10.
+      regions:
+        type: string
+        minLength: 1
+        description: >-
+          Optional BED of transcriptome regions. When set, levels are pooled and compared
+          per region instead of per site. Relative paths start at the repository root.
   threads:
     type: integer
     minimum: 1
