@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 560 160" width="560" height="160" role="img" aria-labelledby="t">
+  <title id="t">np_m6a logo: an RNA strand passing through a nanopore, with one methylated adenosine and its current signal</title>
+  <g id="icon">
+    <!-- lipid bilayer -->
+    <rect x="8" y="70" width="54" height="8" rx="4" fill="#334155"/>
+    <rect x="8" y="82" width="54" height="8" rx="4" fill="#334155"/>
+    <rect x="98" y="70" width="54" height="8" rx="4" fill="#334155"/>
+    <rect x="98" y="82" width="54" height="8" rx="4" fill="#334155"/>
+    <!-- RNA strand and nucleotides -->
+    <line x1="80" y1="5" x2="80" y2="110" stroke="#CBD5E1" stroke-width="3" stroke-linecap="round"/>
+    <circle cx="80" cy="12" r="5" fill="#94A3B8"/>
+    <circle cx="80" cy="48" r="5" fill="#94A3B8"/>
+    <circle cx="80" cy="80" r="5" fill="#94A3B8"/>
+    <circle cx="80" cy="104" r="5" fill="#94A3B8"/>
+    <!-- m6A: adenosine with methyl branch -->
+    <line x1="85" y1="26" x2="98" y2="18" stroke="#FB7185" stroke-width="3" stroke-linecap="round"/>
+    <circle cx="101" cy="16" r="4.5" fill="#FB7185"/>
+    <circle cx="80" cy="30" r="7.5" fill="#FB7185"/>
+    <!-- pore protein -->
+    <rect x="60" y="58" width="12" height="44" rx="6" fill="#2DD4BF"/>
+    <rect x="88" y="58" width="12" height="44" rx="6" fill="#2DD4BF"/>
+    <!-- ionic current trace, with the deviation caused by m6A -->
+    <path d="M8 140 H22 V134 H34 V144 H46 V131 H58 V139 H68 M82 145 H92 V135 H104 V142 H116 V132 H128 V140 H152"
+          fill="none" stroke="#94A3B8" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M68 139 V116 H82 V145" fill="none" stroke="#FB7185" stroke-width="3"
+          stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+  <text x="184" y="94" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace"
+        font-size="62" font-weight="700" letter-spacing="-1"><tspan fill="#94A3B8">np_</tspan><tspan fill="#E2E8F0">m6a</tspan></text>
+  <text x="186" y="128" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif"
+        font-size="18" fill="#94A3B8">m6A analysis for nanopore direct RNA</text>
+</svg>
