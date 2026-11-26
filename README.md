@@ -116,15 +116,52 @@ Templates are in [`config/`](config).
 
 ### `samples.tsv`
 
-Tab-separated, one row per sample. Lines starting with `#` are ignored.
+A tab-separated table with one header line and one row per sample. The header must be exactly
+these five column names, in this order. Lines starting with `#` and empty lines are ignored.
 
 | Column | Description |
 |---|---|
-| `sample` | Unique name, used in output file names |
-| `bam` | Path to the modBAM |
-| `condition` | Experimental condition, referenced by `contrasts` |
-| `replicate` | Replicate number, starting at 1 |
-| `basecall_model` | `fast`, `hac` or `sup` |
+| `sample` | Unique name, used in output file names. Letters, digits, `_`, `.` and `-`, starting with a letter or digit |
+| `bam` | Path to the Dorado modBAM, ending in `.bam`. Each file can be listed only once. Prefer absolute paths; relative paths are read from the folder Snakemake runs in, normally the repository root |
+| `condition` | Experimental condition, referenced by `contrasts`. Same characters as `sample`, and case matters: `WT` and `wt` are different conditions |
+| `replicate` | Whole number starting at 1, used only once within a condition |
+| `basecall_model` | `fast`, `hac` or `sup`. Recorded for reference, not used by any rule yet |
+
+An example with two conditions and two replicates each:
+
+```tsv
+sample	bam	condition	replicate	basecall_model
+# wild type
+wt_1	/data/run01/wt_1.bam	WT	1	sup
+wt_2	/data/run02/wt_2.bam	WT	2	sup
+# METTL3 knockout
+ko_1	/data/run01/ko_1.bam	KO	1	sup
+ko_2	/data/run02/ko_2.bam	KO	2	sup
+```
+
+with a matching contrast in `config.yaml`:
+
+```yaml
+contrasts:
+  - name: "ko_vs_wt"
+    control: "WT"
+    treated: "KO"
+```
+
+Things to keep in mind:
+
+- **Columns are separated by tabs, not spaces.** Some editors turn tabs into spaces. If the
+  workflow stops with "expected columns […], found […]" and the found list is a single long
+  name, the separators are spaces.
+- **One BAM per sample.** If a sample was sequenced over several runs, merge its BAMs first, for
+  example with `samtools merge`, and list the merged file.
+- **Replicate numbers pair samples between conditions.** For per-replicate DMR results, modkit
+  compares replicate 1 of the treated condition with replicate 1 of the control, and so on.
+  When samples were prepared or sequenced in batches, give samples from the same batch the same
+  replicate number. Otherwise the pairing is arbitrary, so rely on the pooled columns rather
+  than `replicate_map_pvalues` and `replicate_effect_sizes`.
+- **Every sample is processed,** whether or not its condition appears in a contrast. Conditions
+  outside all contrasts still get bedMethyl files and expression values, but no DMR table.
 
 ### Validation
 
