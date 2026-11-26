@@ -44,8 +44,6 @@
 #   `samtools view broken.bam | awk ...` cannot pass just because awk succeeded.
 set -euo pipefail
 
-# --- Messages ----------------------------------------------------------------
-
 usage() {
     # The quoted 'EOF' prints the text exactly as written, without expanding $.
     cat <<'EOF'
@@ -75,7 +73,6 @@ warn()  { log "WARNING: $*"; }
 error() { log "ERROR: $*"; }
 die()   { error "$*"; exit 1; }
 
-# --- Command line ------------------------------------------------------------
 
 threads=4
 force=0
@@ -112,7 +109,6 @@ esac
 in_dir=${1%/}
 out_dir=${2%/}
 
-# --- Preflight checks --------------------------------------------------------
 
 command -v samtools > /dev/null || die "samtools not found in PATH"
 
@@ -126,7 +122,6 @@ command -v samtools > /dev/null || die "samtools not found in PATH"
 
 [[ -d $in_dir ]] || die "input folder not found: $in_dir"
 
-# --- Find the barcode folders ------------------------------------------------
 
 # This happens before anything is created, so a wrong INPUT_DIR leaves no empty
 # output folder behind.
@@ -153,7 +148,6 @@ done
 [[ $n_barcodes -gt 0 ]] \
     || die "no barcode<number> folders in $in_dir. Point it at the folder that holds them, such as bam_pass/."
 
-# --- Output and scratch folders ----------------------------------------------
 
 mkdir -p "$out_dir"
 # Absolute, with symlinks resolved, so the summary's bam column can go into
@@ -177,7 +171,6 @@ trap 'exit 130' INT TERM
 rows="$work/rows.tsv"
 : > "$rows"
 
-# --- Helpers -----------------------------------------------------------------
 
 # Append one tab-separated line to the summary table: row FIELD...
 # "$*" joins the arguments with the first character of IFS. The local IFS makes
@@ -207,7 +200,6 @@ distinct() {
     cut -f"$1" "$2" | LC_ALL=C sort -u | paste -s -d, -
 }
 
-# --- Merge one barcode -------------------------------------------------------
 
 # merge_barcode NAME DIR
 # Checks and merges the BAMs in DIR into OUTPUT_DIR/NAME.bam, and writes the
@@ -426,7 +418,6 @@ for dir in "${barcode_dirs[@]}"; do
     rm -f "$work/$name".*
 done
 
-# --- Summary and exit status -------------------------------------------------
 
 # Written once, after all barcodes, so it always lists every folder of this run.
 summary="$out_dir/merge_summary.tsv"
