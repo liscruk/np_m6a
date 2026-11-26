@@ -8,7 +8,7 @@ rule runModKit:
         pfx=RESULTS + "/bedMethyl/{sample}_m6a",
         ref=REF_TX,
     conda:
-        "modkit"
+        "../envs/modkit.yaml"
     shell:
         "modkit pileup --header -t {threads} --ref {params.ref} --prefix {params.pfx} {input.bam} {output.bedMethyl}"
 
@@ -18,12 +18,12 @@ rule sort:
         bedMethyl=RESULTS + "/bedMethyl/{sample}_m6a.bedMethyl",
     output:
         bedSorted=temp(RESULTS + "/bedMethyl/{sample}_mod.sorted.bed"),
+    threads: config["threads"]
     conda:
-        "base"
-    shell:
-        """
-        gsort --parallel=5 -k1,1 -k2,2n -k6,6 {input.bedMethyl} > {output.bedSorted}
-        """
+        "../envs/coreutils.yaml"
+    shell:"""
+        sort --parallel={threads} -k1,1 -k2,2n -k6,6 {input.bedMethyl} > {output.bedSorted}
+    """
 
 
 rule processBedMethyl:
@@ -32,10 +32,9 @@ rule processBedMethyl:
     output:
         zipBed=RESULTS + "/bedMethyl/{sample}_mod.sorted.bed.gz",
     conda:
-        "modkit"
+        "../envs/modkit.yaml"
     threads: config["threads"]
-    shell:
-        """
+    shell:"""
         bgzip -@ {threads} --force -k {input.modBed};
         tabix -p bed {output.zipBed}
-        """
+    """

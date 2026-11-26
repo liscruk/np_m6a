@@ -20,7 +20,7 @@ properties:
       transcriptome:
         type: string
         minLength: 1
-        description: Transcriptome FASTA used for mapping, quantification and pileup.
+        description: Transcriptome FASTA used for mapping, oarfish quantification and pileup.
       genome:
         type: string
         minLength: 1

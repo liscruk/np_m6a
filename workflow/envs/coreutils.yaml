@@ -1,0 +1,6 @@
+# GNU sort, so --parallel works on macOS as well as Linux (rule sort)
+channels:
+  - conda-forge
+  - nodefaults
+dependencies:
+  - coreutils=9.12

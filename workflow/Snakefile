@@ -11,7 +11,7 @@ include: "rules/common.smk"
 
 rule all:
     input:
-        expand(RESULTS + "/quantification/{sample}/quant.sf", sample=SAMPLES),
+        expand(RESULTS + "/quantification/{sample}/{sample}.quant", sample=SAMPLES),
         expand(RESULTS + "/bedMethyl/{sample}_mod.sorted.bed.gz", sample=SAMPLES),
 
 
