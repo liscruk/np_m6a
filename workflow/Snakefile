@@ -6,6 +6,11 @@
 # Each run uses one reference. To analyse mixed-species samples, separate the
 # reads beforehand or run one project per reference.
 
+from snakemake.utils import min_version
+
+min_version("8.25")
+
+
 include: "rules/common.smk"
 
 

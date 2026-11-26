@@ -5,3 +5,4 @@ channels:
   - nodefaults
 dependencies:
   - oarfish=0.13.0
+  - samtools=1.21

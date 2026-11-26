@@ -45,8 +45,15 @@ rule oarfishQuant:
     threads: max(2, config["threads"])
     conda:
         "../envs/oarfish.yaml"
+    # oarfish --reads needs unaligned reads. In an aligned BAM, minus-strand reads
+    # are stored reverse-complemented and --strand-filter fw would silently drop them.
     shell:
         """
+        n_sq=$(samtools view -H {input.reads} | grep -c '^@SQ' || true)
+        if [ "$n_sq" -gt 0 ]; then
+            echo "{input.reads} is aligned ($n_sq @SQ lines); oarfish --reads needs an unaligned modBAM" > {log}
+            exit 1
+        fi
         oarfish --reads {input.reads} --index {input.index} --seq-tech {params.seq_tech} \
             --strand-filter fw -j {threads} -o {params.prefix} > {log} 2>&1
         """

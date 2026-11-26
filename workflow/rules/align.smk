@@ -19,7 +19,7 @@ rule reMap:
     shell:"""
         samtools fastq -TMM,ML,MN {input.uBam} \
         | minimap2 -x map-ont --for-only -a -k12 -p 1 -t {threads} -y -Y --secondary=no  {params.ref} - \
-        | samtools sort -@ {threads} > {output.uBamMap};
+        | samtools sort -@ {threads} -o {output.uBamMap} -;
 
         samtools index {output.uBamMap};
     """

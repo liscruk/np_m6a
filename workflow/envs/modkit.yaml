@@ -1,4 +1,4 @@
-# m6A pileup and bedMethyl compression (rules runModKit, processBedMethyl)
+# m6A pileup, bedMethyl compression and differential m6A (rules runModKit, processBedMethyl, dmrPair)
 channels:
   - conda-forge
   - bioconda

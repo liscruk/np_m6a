@@ -7,13 +7,12 @@ rule runModKit:
         bedMethyl=temp(RESULTS + "/bedMethyl/{sample}_m6a.bedMethyl"),
     threads: config["threads"]
     params:
-        pfx=RESULTS + "/bedMethyl/{sample}_m6a",
         ref=REF_TX,
         threshold=PILEUP_THRESHOLD_ARGS,
     conda:
         "../envs/modkit.yaml"
     shell:
-        "modkit pileup --header -t {threads} --ref {params.ref} --prefix {params.pfx} {params.threshold} {input.bam} {output.bedMethyl}"
+        "modkit pileup --header -t {threads} --ref {params.ref} {params.threshold} {input.bam} {output.bedMethyl}"
 
 
 rule sort:
@@ -24,8 +23,9 @@ rule sort:
     threads: config["threads"]
     conda:
         "../envs/coreutils.yaml"
+    # LC_ALL=C: byte order on every machine, which also keeps modkit's "#" header line first.
     shell:"""
-        sort --parallel={threads} -k1,1 -k2,2n -k6,6 {input.bedMethyl} > {output.bedSorted}
+        LC_ALL=C sort --parallel={threads} -k1,1 -k2,2n -k6,6 {input.bedMethyl} > {output.bedSorted}
     """
 
 

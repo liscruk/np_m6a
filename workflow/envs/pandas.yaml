@@ -1,4 +1,4 @@
-# Merging per-sample quantification into matrices (rule aggregateQuant)
+# Merging per-sample quantification into matrices and annotating DMR tables (rules aggregateQuant, annotateDmr)
 channels:
   - conda-forge
   - nodefaults

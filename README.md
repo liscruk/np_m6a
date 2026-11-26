@@ -57,7 +57,9 @@ For each entry in `contrasts`, the bedMethyl files of the two conditions are the
 
 - [Snakemake](https://snakemake.github.io) 8.25 or newer, with conda. Every rule brings a
   pinned conda environment from `workflow/envs/`, created on the first run with `--use-conda`.
-- **Input reads:** Dorado modBAMs with m6A calls in `MM`/`ML` tags, one BAM per sample. For
+- **Input reads:** unaligned Dorado modBAMs (basecalled without `--reference`) with m6A calls
+  in `MM`/`ML` tags, one BAM per sample. Oarfish reads them directly, and the workflow stops
+  if a BAM has `@SQ` header lines. For
   runs with a folder of BAMs per barcode, see [Merging BAMs per barcode](#merging-bams-per-barcode).
 - **Reference:** a transcriptome FASTA. GENCODE transcriptomes work as they are. For any other
   transcriptome, provide a [`tx2gene`](#configuration) table for gene-level results.
@@ -159,7 +161,7 @@ these five column names, in this order. Lines starting with `#` and empty lines 
 | Column | Description |
 |---|---|
 | `sample` | Unique name, used in output file names. Letters, digits, `_`, `.` and `-`, starting with a letter or digit |
-| `bam` | Path to the Dorado modBAM, ending in `.bam`. Each file can be listed only once. Prefer absolute paths; relative paths are read from the folder Snakemake runs in, normally the repository root |
+| `bam` | Path to the unaligned Dorado modBAM, ending in `.bam`. Each file can be listed only once. Prefer absolute paths; relative paths are read from the folder Snakemake runs in, normally the repository root |
 | `condition` | Experimental condition, referenced by `contrasts`. Same characters as `sample`, and case matters: `WT` and `wt` are different conditions |
 | `replicate` | Whole number starting at 1, used only once within a condition |
 | `basecall_model` | `fast`, `hac` or `sup`. Recorded for reference, not used by any rule yet |

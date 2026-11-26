@@ -139,7 +139,7 @@ def warn_about_design(contrast_samples, threshold):
                 f"Contrast {name}: a condition has only one sample, so DMR p-values "
                 "reflect read depth rather than biological variation. Treat it as exploratory."
             )
-        elif n_treated != n_control:
+        if n_treated != n_control:
             logger.warning(
                 f"Contrast {name}: {n_treated} treated and {n_control} control samples. "
                 "modkit reports per-replicate columns only for equal group sizes."

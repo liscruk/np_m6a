@@ -228,8 +228,9 @@ merge_barcode() {
     # "$dir/": with the trailing slash, find also enters a barcode folder that is
     # a symlink. -mindepth/-maxdepth 1: direct children only, no recursion.
     # -type l: symlinked BAMs count too; a broken link fails quickcheck below.
+    # ! -name '._*': skip macOS AppleDouble files on exFAT/SMB volumes; they are not BAMs.
     # LC_ALL=C sort: byte order, so the merge order is the same on every machine.
-    find "$dir/" -mindepth 1 -maxdepth 1 -name '*.bam' \( -type f -o -type l \) \
+    find "$dir/" -mindepth 1 -maxdepth 1 -name '*.bam' ! -name '._*' \( -type f -o -type l \) \
         | LC_ALL=C sort > "$fofn"
     local n_files
     # Reading through < keeps the file name out of wc's output, and tr removes

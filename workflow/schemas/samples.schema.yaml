@@ -11,7 +11,7 @@ properties:
   bam:
     type: string
     pattern: "\\.bam$"
-    description: Unaligned or aligned modBAM with MM and ML tags.
+    description: Unaligned modBAM with MM and ML tags (Dorado run without --reference).
   condition:
     type: string
     pattern: "^[A-Za-z0-9][A-Za-z0-9_.-]*$"
