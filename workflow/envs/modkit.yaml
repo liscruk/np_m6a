@@ -1,0 +1,8 @@
+# m6A pileup and bedMethyl compression (rules runModKit, processBedMethyl)
+channels:
+  - conda-forge
+  - bioconda
+  - nodefaults
+dependencies:
+  - ont-modkit=0.5.0
+  - htslib=1.21

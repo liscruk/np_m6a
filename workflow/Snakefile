@@ -1,0 +1,22 @@
+# np_m6a: m6A analysis of nanopore direct-RNA modBAMs against one transcriptome.
+#
+# Usage:
+#   snakemake --configfile projects/<name>/config.yaml --use-conda --cores 10
+#
+# Each run uses one reference. To analyse mixed-species samples, separate the
+# reads beforehand or run one project per reference.
+
+include: "rules/common.smk"
+
+
+rule all:
+    input:
+        RESULTS + "/quantification/tpm_transcripts.csv",
+        RESULTS + "/quantification/tpm_genes.csv",
+        RESULTS + "/quantification/counts_transcripts.csv",
+        expand(RESULTS + "/bedMethyl/{sample}_mod.sorted.bed.gz", sample=SAMPLES),
+
+
+include: "rules/align.smk"
+include: "rules/quant.smk"
+include: "rules/modkit.smk"

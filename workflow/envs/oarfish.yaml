@@ -1,0 +1,7 @@
+# Transcript quantification from raw reads (rules oarfishIndex, oarfishQuant)
+channels:
+  - conda-forge
+  - bioconda
+  - nodefaults
+dependencies:
+  - oarfish=0.13.0

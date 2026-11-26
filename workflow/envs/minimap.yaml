@@ -1,0 +1,8 @@
+# Mapping to the transcriptome (rule reMap)
+channels:
+  - conda-forge
+  - bioconda
+  - nodefaults
+dependencies:
+  - minimap2=2.30
+  - samtools=1.21

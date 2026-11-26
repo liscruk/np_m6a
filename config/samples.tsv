@@ -1,0 +1,3 @@
+sample	bam	condition	replicate	basecall_model
+ctrl_1	/path/to/ctrl_1.bam	Control	1	sup
+treated_1	/path/to/treated_1.bam	Treated	1	sup
