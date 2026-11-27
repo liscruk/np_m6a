@@ -9,6 +9,7 @@ from snakemake.utils import validate
 REPO_ROOT = Path(workflow.basedir).parent
 SCHEMA_DIR = Path(workflow.basedir) / "schemas"
 SAMPLE_COLUMNS = ["sample", "bam", "condition", "replicate", "basecall_model"]
+SAMPLE_SCHEMA = str(SCHEMA_DIR / "samples.schema.yaml")
 
 if not config:
     raise WorkflowError(
@@ -30,7 +31,8 @@ def read_sample_sheet(path):
     if not path.is_file():
         raise WorkflowError(f"Sample sheet not found: {path}")
 
-    with open(path, newline="") as handle:
+    # utf-8-sig drops the byte-order mark that Excel puts before the first column name.
+    with open(path, newline="", encoding="utf-8-sig") as handle:
         lines = (line for line in handle if line.strip() and not line.startswith("#"))
         reader = csv.DictReader(lines, delimiter="\t")
         if reader.fieldnames != SAMPLE_COLUMNS:
@@ -48,7 +50,13 @@ def read_sample_sheet(path):
                 raise WorkflowError(
                     f"{path}: data row {line_number} has a non-integer replicate: {row['replicate']!r}"
                 )
-            validate(row, schema=str(SCHEMA_DIR / "samples.schema.yaml"))
+            try:
+                validate(row, schema=SAMPLE_SCHEMA)
+            except WorkflowError as error:
+                # validate() calls every failure a config file error; name the sheet and row.
+                raise WorkflowError(
+                    f"{path}: data row {line_number} ({row['sample']!r}) is invalid", error
+                )
             rows.append(row)
 
     if not rows:
@@ -65,8 +73,10 @@ def find_duplicates(values):
 
 def check_design(rows, contrasts, sheet):
     """Reject sample sheets and contrasts that would silently produce wrong comparisons."""
+    # Names are compared ignoring case: on macOS volumes, which are case-insensitive,
+    # KO_1 and ko_1 would write to the same output files.
     checks = {
-        "sample names": [row["sample"] for row in rows],
+        "sample names (ignoring case)": [row["sample"].casefold() for row in rows],
         "BAM paths": [row["bam"] for row in rows],
         "condition/replicate pairs": [(row["condition"], row["replicate"]) for row in rows],
     }
@@ -75,9 +85,9 @@ def check_design(rows, contrasts, sheet):
         if duplicates:
             raise WorkflowError(f"{sheet}: duplicate {label}: {duplicates}")
 
-    duplicates = find_duplicates(contrast["name"] for contrast in contrasts)
+    duplicates = find_duplicates(contrast["name"].casefold() for contrast in contrasts)
     if duplicates:
-        raise WorkflowError(f"Duplicate contrast names: {duplicates}")
+        raise WorkflowError(f"Duplicate contrast names (ignoring case): {duplicates}")
 
     conditions = {row["condition"] for row in rows}
     for contrast in contrasts:

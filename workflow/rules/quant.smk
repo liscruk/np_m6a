@@ -49,9 +49,11 @@ rule oarfishQuant:
     # are stored reverse-complemented and --strand-filter fw would silently drop them.
     shell:
         """
-        n_sq=$(samtools view -H {input.reads} | grep -c '^@SQ' || true)
+        # Two steps, so a samtools failure stops the job instead of reading as "0 @SQ lines".
+        header=$(samtools view -H {input.reads})
+        n_sq=$(grep -c '^@SQ' <<< "$header" || true)
         if [ "$n_sq" -gt 0 ]; then
-            echo "{input.reads} is aligned ($n_sq @SQ lines); oarfish --reads needs an unaligned modBAM" > {log}
+            echo "{input.reads} is aligned ($n_sq @SQ lines); oarfish --reads needs an unaligned modBAM" | tee {log} >&2
             exit 1
         fi
         oarfish --reads {input.reads} --index {input.index} --seq-tech {params.seq_tech} \

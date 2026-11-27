@@ -152,7 +152,9 @@ done
 mkdir -p "$out_dir"
 # Absolute, with symlinks resolved, so the summary's bam column can go into
 # samples.tsv as it is. The cd runs in a subshell and does not move this script.
-out_dir=$(cd "$out_dir" && pwd -P)
+# CDPATH= stops an exported CDPATH from redirecting cd and printing the folder;
+# -- keeps a name starting with "-" from being read as an option.
+out_dir=$(CDPATH= cd -- "$out_dir" && pwd -P)
 
 # Scratch space inside OUTPUT_DIR: on the same filesystem as the outputs, so the
 # final mv of each BAM is an instant, atomic rename rather than a copy.

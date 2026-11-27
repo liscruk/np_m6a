@@ -10,7 +10,8 @@ properties:
     description: Unique sample name, used in output file names.
   bam:
     type: string
-    pattern: "\\.bam$"
+    # No whitespace: the shell rules pass paths unquoted
+    pattern: "^\\S+\\.bam$"
     description: Unaligned modBAM with MM and ML tags (Dorado run without --reference).
   condition:
     type: string

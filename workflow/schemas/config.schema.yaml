@@ -11,6 +11,7 @@ properties:
   results:
     type: string
     minLength: 1
+    pattern: "^\\S+$"  # no whitespace: shell rules pass paths unquoted
     description: Output directory for this project.
   reference:
     type: object
@@ -20,6 +21,7 @@ properties:
       transcriptome:
         type: string
         minLength: 1
+        pattern: "^\\S+$"  # no whitespace: shell rules pass paths unquoted
         description: Transcriptome FASTA used for mapping, oarfish quantification and pileup.
       genome:
         type: string
@@ -28,13 +30,15 @@ properties:
       tx2gene:
         type: string
         minLength: 1
+        pattern: "^\\S+$"  # no whitespace: shell rules pass paths unquoted
         description: >-
-          Optional TSV (transcript, gene, optional gene name; no header) for gene-level TPM.
-          Needed when transcript names are not GENCODE-style. Relative paths start at the
-          repository root.
+          TSV (transcript, gene, optional gene name; no header). Required when transcript
+          names are not GENCODE-style: the TPM matrices and annotated DMR tables need it.
+          Relative paths start at the repository root.
   samples:
     type: string
     minLength: 1
+    pattern: "^\\S+$"  # no whitespace: shell rules pass paths unquoted
     description: Sample sheet TSV. Relative paths start at the repository root.
   contrasts:
     type: array
@@ -79,6 +83,7 @@ properties:
       regions:
         type: string
         minLength: 1
+        pattern: "^\\S+$"  # no whitespace: shell rules pass paths unquoted
         description: >-
           Optional BED of transcriptome regions. When set, levels are pooled and compared
           per region instead of per site. Relative paths start at the repository root.

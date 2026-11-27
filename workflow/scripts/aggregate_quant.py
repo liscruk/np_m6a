@@ -62,7 +62,8 @@ gene_tpm = (
 
 transcript_tpm.to_csv(snakemake.output.tpm_transcripts, index=False, float_format="%.8g")
 gene_tpm.to_csv(snakemake.output.tpm_genes, index=False, float_format="%.8g")
-transcript_counts.to_csv(snakemake.output.counts_transcripts, index=False, float_format="%.4f")
+# Same precision as the TPM matrices, so small EM fractions are not printed as 0.0000
+transcript_counts.to_csv(snakemake.output.counts_transcripts, index=False, float_format="%.8g")
 
 print(
     f"{len(samples)} samples, {len(transcript_tpm)} transcripts, {len(gene_tpm)} genes",

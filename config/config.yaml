@@ -11,7 +11,8 @@ reference:
   transcriptome: "/path/to/transcriptome.fa"
   # Optional, recorded for reference only
   # genome: "/path/to/genome.fa"
-  # Optional: transcript<TAB>gene[<TAB>gene_name] table for gene-level TPM.
+  # transcript<TAB>gene[<TAB>gene_name] table. Required for any non-GENCODE
+  # transcriptome: without it the TPM matrices and annotated DMR tables fail.
   # Not needed for GENCODE transcriptomes, whose FASTA names carry gene IDs.
   # tx2gene: "/path/to/tx2gene.tsv"
 

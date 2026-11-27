@@ -61,8 +61,10 @@ For each entry in `contrasts`, the bedMethyl files of the two conditions are the
   in `MM`/`ML` tags, one BAM per sample. Oarfish reads them directly, and the workflow stops
   if a BAM has `@SQ` header lines. For
   runs with a folder of BAMs per barcode, see [Merging BAMs per barcode](#merging-bams-per-barcode).
-- **Reference:** a transcriptome FASTA. GENCODE transcriptomes work as they are. For any other
-  transcriptome, provide a [`tx2gene`](#configuration) table for gene-level results.
+- **Reference:** a transcriptome FASTA. GENCODE transcriptomes work as they are. Any other
+  transcriptome needs a [`tx2gene`](#configuration) table: without it the expression matrices
+  and annotated DMR tables cannot be built, and the run stops after the mapping and pileup.
+  Paths in the config and sample sheet must not contain spaces.
 
 ## Quick start
 
@@ -144,7 +146,7 @@ Templates are in [`config/`](config).
 | `project` | yes | Short project name |
 | `results` | yes | Output directory |
 | `reference.transcriptome` | yes | Transcriptome FASTA for mapping, quantification and pileup |
-| `reference.tx2gene` | no | Tab-separated `transcript`, `gene` and optional `gene_name`, no header. Needed for gene-level results when transcript names are not GENCODE-style |
+| `reference.tx2gene` | for non-GENCODE references | Tab-separated `transcript`, `gene` and optional `gene_name`, no header. Lines starting with `#` and columns after the third are ignored. The first column must match the FASTA sequence names exactly (text before the first space, version suffix included), each transcript must appear once, every transcript needs a gene, and each gene can have only one `gene_name`. Relative paths start at the repository root |
 | `reference.genome` | no | Matching genome FASTA, recorded for reference only |
 | `samples` | yes | Path to the sample sheet, relative to the repository root |
 | `contrasts` | no | Comparisons, each with `name`, `control` and `treated` conditions. Each one gets a [differential m6A](#differential-m6a) table |

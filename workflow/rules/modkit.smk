@@ -3,16 +3,16 @@
 rule runModKit:
     input:
         bam=RESULTS + "/ubamMap/{sample}.bam",
+        ref=REF_TX,
     output:
         bedMethyl=temp(RESULTS + "/bedMethyl/{sample}_m6a.bedMethyl"),
     threads: config["threads"]
     params:
-        ref=REF_TX,
         threshold=PILEUP_THRESHOLD_ARGS,
     conda:
         "../envs/modkit.yaml"
     shell:
-        "modkit pileup --header -t {threads} --ref {params.ref} {params.threshold} {input.bam} {output.bedMethyl}"
+        "modkit pileup --header -t {threads} --ref {input.ref} {params.threshold} {input.bam} {output.bedMethyl}"
 
 
 rule sort:
@@ -39,6 +39,6 @@ rule processBedMethyl:
         "../envs/modkit.yaml"
     threads: config["threads"]
     shell:"""
-        bgzip -@ {threads} --force -k {input.modBed};
+        bgzip -@ {threads} -c {input.modBed} > {output.zipBed};
         tabix -p bed {output.zipBed}
     """
