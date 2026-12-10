@@ -13,10 +13,6 @@
 A Snakemake workflow for nanopore direct-RNA sequencing. From Dorado modBAMs it produces
 per-site m6A levels on the transcriptome and transcript- and gene-level expression.
 
-> [!NOTE]
-> The workflow is being restructured and has not yet been validated end to end on real data
-> since the move to Oarfish. Planned work is listed in the [roadmap](#roadmap).
-
 ## Overview
 
 ```mermaid
@@ -332,7 +328,6 @@ is more robust than ranking by p-value alone.
 - [x] Shared m6A threshold per project, and DMR as a workflow rule
 - [ ] QC summary and recorded tool versions
 - [ ] Small test dataset for checking changes
-- [ ] Validation on real data against earlier results
 
 ## Repository layout
 
